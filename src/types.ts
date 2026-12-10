@@ -97,6 +97,7 @@ export type SiteSettings = {
   email: string;
   address: string;
   heroHeadline: string;
+  heroHighlightText?: string;
   heroSubheading: string;
   aboutBlurb: string;
   footerText: string;

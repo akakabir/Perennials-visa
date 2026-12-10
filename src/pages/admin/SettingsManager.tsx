@@ -333,6 +333,50 @@ export default function SettingsManager() {
             <input name="heroHeadline" value={formData.heroHeadline || ''} onChange={handleChange} className="w-full bg-[#FCFBF8] border border-[#D9CFBE] text-[#3E3A35] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#E2B87C]" />
           </div>
           <div>
+            <label className="block text-xs font-medium text-[#7A7369] mb-1">
+              Hero Highlighted Text (Gradient Effect)
+            </label>
+            <input
+              name="heroHighlightText"
+              value={formData.heroHighlightText ?? ''}
+              onChange={handleChange}
+              placeholder="e.g. Global (or click a word below)"
+              className="w-full bg-[#FCFBF8] border border-[#D9CFBE] text-[#3E3A35] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#E2B87C]"
+            />
+            {formData.heroHeadline && (
+              <div className="mt-2 p-2.5 bg-[#FAF8F4] border border-[#E6DFD5] rounded-lg">
+                <div className="text-[11px] text-[#7A7369] mb-1.5">Click a word to apply/remove the gradient effect:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {formData.heroHeadline.split(/\s+/).filter(Boolean).map((word, idx) => {
+                    const cleanWord = word.replace(/[.,!?;:]+$/, '');
+                    const isSelected = (formData.heroHighlightText || '').trim().toLowerCase() === cleanWord.toLowerCase();
+                    return (
+                      <button
+                        key={`${word}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setFormData({
+                            ...formData,
+                            heroHighlightText: isSelected ? '' : cleanWord,
+                          });
+                          setIsDirty(true);
+                          setSaved(false);
+                        }}
+                        className={`px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] text-white border-[#E2B87C]'
+                            : 'bg-white text-[#3E3A35] border-[#D9CFBE] hover:border-[#E2B87C]'
+                        }`}
+                      >
+                        {word}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          <div>
             <label className="block text-xs font-medium text-[#7A7369] mb-1">Hero Subheading</label>
             <textarea name="heroSubheading" value={formData.heroSubheading || ''} onChange={handleChange} rows={3} className="w-full bg-[#FCFBF8] border border-[#D9CFBE] text-[#3E3A35] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#E2B87C] resize-none" />
           </div>

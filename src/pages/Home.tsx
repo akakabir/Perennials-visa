@@ -545,11 +545,22 @@ Please let me know the document checklist and how we can proceed with this appli
             transition={{ duration: 0.8, ease: "easeOut" }}
           >
             <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-[#3E3A35] mb-6">
-              {siteSettings.heroHeadline.split(' ').map((word, i) => (
-                <span key={i} className={word.toLowerCase() === 'global' ? 'text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]' : ''}>
-                  {word}{' '}
-                </span>
-              ))}
+              {(() => {
+                const headline = siteSettings.heroHeadline || '';
+                const highlight = (siteSettings.heroHighlightText ?? 'Global').trim();
+                if (!highlight) return headline;
+                const escaped = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(${escaped})`, 'gi');
+                return headline.split(regex).map((part, i) =>
+                  part.toLowerCase() === highlight.toLowerCase() ? (
+                    <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
+                      {part}
+                    </span>
+                  ) : (
+                    <React.Fragment key={i}>{part}</React.Fragment>
+                  )
+                );
+              })()}
             </h1>
             <p className="text-lg md:text-xl text-[#7A7369] max-w-2xl mx-auto mb-10 font-light leading-relaxed">
               {siteSettings.heroSubheading}
