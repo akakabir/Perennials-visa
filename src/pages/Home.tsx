@@ -554,7 +554,7 @@ Please let me know the document checklist and how we can proceed with this appli
                   .sort((a, b) => b.length - a.length);
                 if (terms.length === 0) return headline;
                 const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-                const regex = new RegExp(`(${escaped})`, 'gi');
+                const regex = new RegExp(`\\b(${escaped})\\b`, 'gi');
                 return headline.split(regex).map((part, i) =>
                   terms.some(t => t.toLowerCase() === part.toLowerCase()) ? (
                     <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
