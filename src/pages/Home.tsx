@@ -550,19 +550,37 @@ Please let me know the document checklist and how we can proceed with this appli
                 const terms = (siteSettings.heroHighlightText ?? 'Global')
                   .split(',')
                   .map(t => t.trim())
-                  .filter(Boolean)
-                  .sort((a, b) => b.length - a.length);
+                  .filter(Boolean);
                 if (terms.length === 0) return headline;
-                const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-                const regex = new RegExp(`(${escaped})`, 'gi');
-                return headline.split(regex).map((part, i) =>
-                  terms.some(t => t.toLowerCase() === part.toLowerCase()) ? (
-                    <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
-                      {part}
+
+                const lowerHeadline = headline.toLowerCase();
+                let minStart = Infinity;
+                let maxEnd = -1;
+
+                for (const term of terms) {
+                  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                  const regex = new RegExp(escaped, 'gi');
+                  let match: RegExpExecArray | null;
+                  while ((match = regex.exec(lowerHeadline)) !== null) {
+                    if (match.index < minStart) minStart = match.index;
+                    if (match.index + match[0].length > maxEnd) maxEnd = match.index + match[0].length;
+                  }
+                }
+
+                if (minStart === Infinity || maxEnd <= minStart) return headline;
+
+                const before = headline.slice(0, minStart);
+                const highlighted = headline.slice(minStart, maxEnd);
+                const after = headline.slice(maxEnd);
+
+                return (
+                  <>
+                    {before}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
+                      {highlighted}
                     </span>
-                  ) : (
-                    <React.Fragment key={i}>{part}</React.Fragment>
-                  )
+                    {after}
+                  </>
                 );
               })()}
             </h1>

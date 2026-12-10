@@ -347,38 +347,51 @@ export default function SettingsManager() {
               <div className="mt-2 p-2.5 bg-[#FAF8F4] border border-[#E6DFD5] rounded-lg">
                 <div className="text-[11px] text-[#7A7369] mb-1.5">Click words to toggle the gradient effect (multiple allowed):</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {formData.heroHeadline.split(/\s+/).filter(Boolean).map((word, idx) => {
-                    const cleanWord = word.replace(/[.,!?;:]+$/, '');
+                  {(() => {
+                    const words = formData.heroHeadline.split(/\s+/).filter(Boolean);
                     const currentTerms = (formData.heroHighlightText || '')
                       .split(',')
                       .map(t => t.trim())
                       .filter(Boolean);
-                    const isSelected = currentTerms.some(t => t.toLowerCase() === cleanWord.toLowerCase());
-                    return (
-                      <button
-                        key={`${word}-${idx}`}
-                        type="button"
-                        onClick={() => {
-                          const nextTerms = isSelected
-                            ? currentTerms.filter(t => t.toLowerCase() !== cleanWord.toLowerCase())
-                            : [...currentTerms, cleanWord];
-                          setFormData({
-                            ...formData,
-                            heroHighlightText: nextTerms.join(', '),
-                          });
-                          setIsDirty(true);
-                          setSaved(false);
-                        }}
-                        className={`px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
-                          isSelected
-                            ? 'bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] text-white border-[#E2B87C]'
-                            : 'bg-white text-[#3E3A35] border-[#D9CFBE] hover:border-[#E2B87C]'
-                        }`}
-                      >
-                        {word}
-                      </button>
-                    );
-                  })}
+                    const selectedIndices = words
+                      .map((w, i) => {
+                        const clean = w.replace(/[.,!?;:]+$/, '').toLowerCase();
+                        return currentTerms.some(t => t.toLowerCase() === clean) ? i : -1;
+                      })
+                      .filter(i => i !== -1);
+                    const minIdx = selectedIndices.length > 0 ? Math.min(...selectedIndices) : -1;
+                    const maxIdx = selectedIndices.length > 0 ? Math.max(...selectedIndices) : -1;
+
+                    return words.map((word, idx) => {
+                      const cleanWord = word.replace(/[.,!?;:]+$/, '');
+                      const isSelected = currentTerms.some(t => t.toLowerCase() === cleanWord.toLowerCase());
+                      const isInRange = minIdx !== -1 && idx >= minIdx && idx <= maxIdx;
+                      return (
+                        <button
+                          key={`${word}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            const nextTerms = isSelected
+                              ? currentTerms.filter(t => t.toLowerCase() !== cleanWord.toLowerCase())
+                              : [...currentTerms, cleanWord];
+                            setFormData({
+                              ...formData,
+                              heroHighlightText: nextTerms.join(', '),
+                            });
+                            setIsDirty(true);
+                            setSaved(false);
+                          }}
+                          className={`px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
+                            isInRange
+                              ? 'bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] text-white border-[#E2B87C]'
+                              : 'bg-white text-[#3E3A35] border-[#D9CFBE] hover:border-[#E2B87C]'
+                          }`}
+                        >
+                          {word}
+                        </button>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             )}
