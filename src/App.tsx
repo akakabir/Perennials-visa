@@ -84,7 +84,7 @@ function AppShell() {
             <Cursor />
             <Chatbot />
             <FloatingContact />
-            <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#E2B87C] border-t-transparent"></div></div>}>
+            <Suspense fallback={<div className="fixed inset-0 z-[999999] flex flex-col items-center justify-center bg-[#0A0F2C]"><div className="w-10 h-10 border-2 border-[#E2B87C] border-t-transparent rounded-full animate-spin" /></div>}>
               <Routes>
 
                 <Route path="/" element={<><Navbar /><main className="min-h-screen pt-24"><Home /></main><Footer /></>} />
