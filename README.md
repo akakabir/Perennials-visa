@@ -1,6 +1,6 @@
 # Perennials Visa
 
-A premium, production-grade Visa Consultancy web application built with React 19, Vite, Tailwind CSS, Firebase Authentication, Cloud Firestore, and serverless API functions.
+A premium, production-grade Visa Consultancy web application built with React 19, Vite, Tailwind CSS, Firebase Authentication, Cloud Firestore, and serverless API functions. Made by me (Checkout my profile for my other projects)
 
 ---
 
