@@ -122,7 +122,7 @@ export default function ApplicationsManager() {
                       <div className="text-xs text-[#7A7369]/60">{app.email}</div>
                       <div className="text-xs text-[#7A7369]/60">{app.phone}</div>
                     </td>
-                    <td className="p-4 text-sm text-[#7A7369]">{plan ? plan.name : 'Unknown Plan'}</td>
+                    <td className="p-4 text-sm text-[#7A7369]">{plan ? plan.name : (app.planId || 'General Inquiry')}</td>
                     <td className="p-4">
                       <select
                         value={app.status}
@@ -141,6 +141,7 @@ export default function ApplicationsManager() {
                       <input
                         type="text"
                         value={app.adminNote || ''}
+                        title={app.adminNote || ''}
                         onChange={(e) => handleNoteChange(app.id, e.target.value)}
                         placeholder="Add note for tracker..."
                         className="w-full bg-transparent border-b border-[#D9CFBE] text-[#3E3A35] px-0 py-1 text-xs outline-none focus:border-[#E2B87C] placeholder:text-[#7A7369]/30"

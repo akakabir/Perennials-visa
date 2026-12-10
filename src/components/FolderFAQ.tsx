@@ -44,9 +44,18 @@ export const FAQ_DATA: FAQItem[] = [
 ];
 
 // [UI COMPONENT] FolderFAQ - Folder-tab accordion design matched to luxury palette
-export function FolderFAQ({ items = FAQ_DATA }: { items?: FAQItem[] }) {
-  const { siteSettings } = useAppContext();
-  const [openId, setOpenId] = useState<string | null>(items[0]?.id || null);
+export function FolderFAQ({ items }: { items?: FAQItem[] }) {
+  const { siteSettings, faqs } = useAppContext();
+  const displayItems = items ?? faqs;
+  const [openId, setOpenId] = useState<string | null>(displayItems[0]?.id || null);
+
+  React.useEffect(() => {
+    if (displayItems.length > 0 && (!openId || !displayItems.some(item => item.id === openId))) {
+      setOpenId(displayItems[0].id);
+    } else if (displayItems.length === 0 && openId !== null) {
+      setOpenId(null);
+    }
+  }, [displayItems, openId]);
 
   const toggle = (id: string) => {
     setOpenId(prev => (prev === id ? null : id));
@@ -55,12 +64,22 @@ export function FolderFAQ({ items = FAQ_DATA }: { items?: FAQItem[] }) {
   const handleWhatsApp = () => {
     const rawPhone = siteSettings?.whatsapp || '971501234567';
     const cleanPhone = rawPhone.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent('Hello Perennials Visa team, I have a question regarding visa applications.')}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hello ${siteSettings?.siteName || 'Perennials Visa'} team, I have a question regarding visa applications.`)}`, '_blank', 'noopener,noreferrer');
   };
+
+  if (displayItems.length === 0) {
+    return (
+      <div className="w-full max-w-4xl mx-auto bg-[#FCFBF8] border border-[#E6DFD5] rounded-2xl p-10 text-center text-[#7A7369]">
+        No FAQs are currently published. Please reach out to our team directly with your questions.
+      </div>
+    );
+  }
+
+  const brandTag = (siteSettings?.siteName || 'PERENNIALS').split(' ')[0].toUpperCase();
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
-      {items.map((item, index) => {
+      {displayItems.map((item, index) => {
         const isOpen = openId === item.id;
         const padIndex = (index + 1).toString().padStart(2, '0');
 
@@ -73,7 +92,7 @@ export function FolderFAQ({ items = FAQ_DATA }: { items?: FAQItem[] }) {
                 className="cursor-pointer bg-[#DEB070] border-2 border-b-0 border-[#3E3A35] px-5 py-1.5 rounded-t-xl font-mono text-xs font-bold text-[#3E3A35] tracking-wider flex items-center gap-2 shadow-sm transition-colors group-hover:bg-[#E8BD7F]"
               >
                 <span className="w-2 h-2 rounded-full bg-[#3E3A35]" />
-                <span>PERENNIALS // FAQ {padIndex}</span>
+                <span>{brandTag} // FAQ {padIndex}</span>
               </div>
             </div>
 

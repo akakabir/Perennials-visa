@@ -8,13 +8,22 @@ import Stepper, { Step } from '../components/Stepper';
 import { useAppContext } from '../store/AppContext';
 import { VisaPlan, Price } from '../types';
 import { generateReferenceId } from '../lib/referenceId';
+import { validateEmail, validatePhone } from '../lib/validation';
 
 // [UI COMPONENT] Home - Renders the Home view
 export default function Home() {
   const { siteSettings, visaPlans, reviews, processSteps, addReview, addApplication } = useAppContext();
 
-  const featuredPlans = visaPlans.filter(p => p.featured && p.status === 'active');
-  const approvedReviews = reviews.filter(r => r.status === 'approved').slice(0, 4);
+  const activePlans = visaPlans.filter(p => p.status === 'active');
+  const featuredPlans = activePlans.filter(p => p.featured);
+  const allApprovedReviews = reviews.filter(r => r.status === 'approved');
+  const reviewPlanFilters = Array.from(new Set(allApprovedReviews.map(r => r.visaPlan).filter(Boolean))) as string[];
+  const [selectedReviewPlanFilter, setSelectedReviewPlanFilter] = useState<string>('All');
+  const approvedReviews = (
+    selectedReviewPlanFilter === 'All'
+      ? allApprovedReviews
+      : allApprovedReviews.filter(r => r.visaPlan === selectedReviewPlanFilter)
+  ).slice(0, 4);
 
   const allCurrencies = Array.from(new Set(
     visaPlans.filter(p => p.status === 'active')
@@ -39,9 +48,12 @@ export default function Home() {
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
+  const [reviewVisaPlan, setReviewVisaPlan] = useState('');
+  const [reviewError, setReviewError] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [assessmentSubmitted, setAssessmentSubmitted] = useState(false);
+  const [assessmentError, setAssessmentError] = useState('');
   const [isSubmittingAssessment, setIsSubmittingAssessment] = useState(false);
 
   // Helper: Generates a comprehensive pre-written WhatsApp message containing all plan details
@@ -85,15 +97,38 @@ ${notes.trim() ? `• *Client Note / Questions:* ${notes.trim()}\n` : ''}
 Please let me know the document checklist and how we can proceed with this application. Thank you!`;
   };
 
+  const validateApplicantFields = (): string | null => {
+    if (!applicantName.trim() || applicantName.trim().length < 2) {
+      return 'Please enter your full name.';
+    }
+    const emailCheck = validateEmail(applicantEmail);
+    if (!emailCheck.valid) {
+      return emailCheck.reason || 'Please enter a valid email address.';
+    }
+    const phoneCheck = validatePhone(applicantPhone);
+    if (!phoneCheck.valid) {
+      return phoneCheck.reason || 'Please enter a valid phone or WhatsApp number.';
+    }
+    return null;
+  };
+
   const handleSendWhatsApp = async (plan: VisaPlan) => {
+    const validationError = validateApplicantFields();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    setFormError('');
     setIsSubmittingApp(true);
     const refId = generateReferenceId('APP');
+    const cleanEmail = validateEmail(applicantEmail).normalized;
+    const cleanPhoneInput = validatePhone(applicantPhone).normalized;
     const message = buildWhatsAppMessage(
       plan,
       selectedCurrency,
       applicantName,
-      applicantEmail,
-      applicantPhone,
+      cleanEmail,
+      cleanPhoneInput,
       applicantNotes,
       refId
     );
@@ -102,9 +137,9 @@ Please let me know the document checklist and how we can proceed with this appli
       await addApplication({
         id: Date.now().toString(),
         referenceId: refId,
-        name: applicantName.trim() || 'WhatsApp Applicant',
-        email: applicantEmail.trim() || 'whatsapp-applicant@perennialsvisa.com',
-        phone: applicantPhone.trim() || 'WhatsApp Contact',
+        name: applicantName.trim(),
+        email: cleanEmail,
+        phone: cleanPhoneInput,
         planId: plan.id,
         submittedDate: new Date().toISOString(),
         status: 'New',
@@ -322,10 +357,13 @@ Please let me know the document checklist and how we can proceed with this appli
                         <label className="block text-xs font-medium text-[#7A7369] mb-1">Phone / WhatsApp</label>
                         <input
                           value={applicantPhone}
-                          onChange={(e) => setApplicantPhone(e.target.value)}
+                          onChange={(e) => {
+                            setApplicantPhone(e.target.value);
+                            if (formError) setFormError('');
+                          }}
                           type="tel"
                           className="w-full bg-white border border-[#D9CFBE] rounded-xl px-3.5 py-2 text-sm text-[#3E3A35] outline-none focus:border-[#E2B87C] placeholder-[#7A7369]/40"
-                          placeholder="e.g. +971 50 123 4567"
+                          placeholder="e.g. +971 50 482 9103"
                         />
                       </div>
                     </div>
@@ -334,7 +372,10 @@ Please let me know the document checklist and how we can proceed with this appli
                       <label className="block text-xs font-medium text-[#7A7369] mb-1">Email Address</label>
                       <input
                         value={applicantEmail}
-                        onChange={(e) => setApplicantEmail(e.target.value)}
+                        onChange={(e) => {
+                          setApplicantEmail(e.target.value);
+                          if (formError) setFormError('');
+                        }}
                         type="email"
                         className="w-full bg-white border border-[#D9CFBE] rounded-xl px-3.5 py-2 text-sm text-[#3E3A35] outline-none focus:border-[#E2B87C] placeholder-[#7A7369]/40"
                         placeholder="e.g. john@example.com"
@@ -431,21 +472,24 @@ Please let me know the document checklist and how we can proceed with this appli
                   ) : (
                     <form onSubmit={async (e) => {
                       e.preventDefault();
-                      if (!applicantName.trim()) {
-                        setFormError('Please enter your full name');
+                      const validationError = validateApplicantFields();
+                      if (validationError) {
+                        setFormError(validationError);
                         return;
                       }
                       setFormError('');
                       setIsSubmittingApp(true);
                       const id = Date.now().toString();
                       const refId = generateReferenceId('APP');
+                      const cleanEmail = validateEmail(applicantEmail).normalized;
+                      const cleanPhoneInput = validatePhone(applicantPhone).normalized;
                       try {
                         await addApplication({
                           id,
                           referenceId: refId,
                           name: applicantName.trim(),
-                          email: applicantEmail.trim() || 'not-provided@example.com',
-                          phone: applicantPhone.trim() || 'Not provided',
+                          email: cleanEmail,
+                          phone: cleanPhoneInput,
                           planId: checkoutPlan.id,
                           submittedDate: new Date().toISOString(),
                           status: 'New',
@@ -720,10 +764,29 @@ Please let me know the document checklist and how we can proceed with this appli
 
       <section id="reviews" className="py-32 relative z-10 overflow-hidden">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="flex flex-col items-center text-center mb-16">
+          <div className="flex flex-col items-center text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-[#3E3A35] mb-4">Client Success Stories</h2>
             <div className="w-16 h-1 bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] rounded-full mb-6" />
             <p className="text-[#7A7369] max-w-xl">Don't just take our word for it. Hear from travelers and professionals we've helped.</p>
+
+            {reviewPlanFilters.length > 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+                {['All', ...reviewPlanFilters].map(planLabel => (
+                  <button
+                    key={planLabel}
+                    type="button"
+                    onClick={() => setSelectedReviewPlanFilter(planLabel)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      selectedReviewPlanFilter === planLabel
+                        ? 'bg-[#3E3A35] text-white border-[#3E3A35]'
+                        : 'bg-[#FCFBF8] text-[#7A7369] border-[#D9CFBE] hover:border-[#E2B87C] hover:text-[#3E3A35]'
+                    }`}
+                  >
+                    {planLabel === 'All' ? 'All Visa Plans' : planLabel}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col md:flex-row justify-center items-center md:items-stretch gap-6 md:gap-0 mb-12 max-w-5xl mx-auto px-4">
@@ -767,7 +830,10 @@ Please let me know the document checklist and how we can proceed with this appli
                           </div>
                           <div>
                             <h4 className="text-[#3E3A35] text-sm font-bold">{review.name}</h4>
-                            {review.country && <p className="text-[#8B6F4E] text-xs">{review.country} Visa</p>}
+                            <p className="text-[#8B6F4E] text-xs font-medium">
+                              {review.visaPlan || (review.country ? `${review.country} Visa` : 'Verified Visa Client')}
+                              {review.visaPlan && review.country ? ` • ${review.country}` : ''}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -786,6 +852,8 @@ Please let me know the document checklist and how we can proceed with this appli
               onClick={() => {
                 setShowReviewModal(true);
                 setReviewSubmitted(false);
+                setReviewError('');
+                setReviewVisaPlan('');
                 setReviewRating(5);
               }}
             >
@@ -832,19 +900,36 @@ Please let me know the document checklist and how we can proceed with this appli
             ) : (
               <form className="space-y-4" onSubmit={async (e) => {
                 e.preventDefault();
-                setIsSubmittingAssessment(true);
+                setAssessmentError('');
                 const form = e.target as HTMLFormElement;
                 const formData = new FormData(form);
                 const data = Object.fromEntries(formData);
-                
+                const nameStr = String(data.name || '').trim();
+                const emailCheck = validateEmail(String(data.email || ''));
+                const phoneCheck = validatePhone(String(data.phone || ''));
+
+                if (nameStr.length < 2) {
+                  setAssessmentError('Please enter your full name.');
+                  return;
+                }
+                if (!emailCheck.valid) {
+                  setAssessmentError(emailCheck.reason || 'Please enter a valid email address.');
+                  return;
+                }
+                if (!phoneCheck.valid) {
+                  setAssessmentError(phoneCheck.reason || 'Please enter a valid phone number.');
+                  return;
+                }
+
+                setIsSubmittingAssessment(true);
                 const id = Date.now().toString();
                 try {
                   await addApplication({
                     id,
                     referenceId: generateReferenceId('LEAD'),
-                    name: data.name as string,
-                    email: data.email as string,
-                    phone: data.phone as string,
+                    name: nameStr,
+                    email: emailCheck.normalized,
+                    phone: phoneCheck.normalized,
                     planId: 'General Inquiry',
                     submittedDate: new Date().toISOString(),
                     status: 'New',
@@ -854,10 +939,16 @@ Please let me know the document checklist and how we can proceed with this appli
                   form.reset();
                 } catch (err) {
                   console.error('Failed to submit assessment:', err);
+                  setAssessmentError('Failed to submit request. Please try again.');
                 } finally {
                   setIsSubmittingAssessment(false);
                 }
               }}>
+                {assessmentError && (
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
+                    {assessmentError}
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-medium text-[#7A7369] mb-1">Full Name</label>
                   <input required name="name" type="text" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" placeholder="John Doe" />
@@ -868,18 +959,17 @@ Please let me know the document checklist and how we can proceed with this appli
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#7A7369] mb-1">Phone Number</label>
-                  <input required name="phone" type="tel" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" placeholder="+1 234 567 890" />
+                  <input required name="phone" type="tel" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" placeholder="+971 50 482 9103" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#7A7369] mb-1">Intended Destination</label>
                   <select required name="destination" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]">
                     <option value="">Select Destination</option>
-                    <option value="Schengen">Schengen Area (Europe)</option>
-                    <option value="Japan">Japan</option>
-                    <option value="UK">United Kingdom</option>
-                    <option value="US">United States</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Australia">Australia</option>
+                    {activePlans.map(plan => (
+                      <option key={plan.id} value={plan.destinationCountry || plan.name}>
+                        {plan.name}{plan.destinationCountry ? ` (${plan.destinationCountry})` : ''}
+                      </option>
+                    ))}
                     <option value="Other">Other</option>
                   </select>
                 </div>
@@ -937,31 +1027,74 @@ Please let me know the document checklist and how we can proceed with this appli
             ) : (
               <form onSubmit={async (e) => {
                 e.preventDefault();
+                if (!reviewVisaPlan) {
+                  setReviewError('Please choose which visa plan or service you used.');
+                  return;
+                }
+                setReviewError('');
                 setIsSubmittingReview(true);
                 const form = e.target as HTMLFormElement;
                 const data = Object.fromEntries(new FormData(form));
-                
-                await addReview({
-                  id: Date.now().toString(),
-                  name: data.name as string,
-                  rating: reviewRating,
-                  comment: data.comment as string,
-                  country: data.country as string,
-                  status: 'pending',
-                  date: new Date().toISOString().split('T')[0]
-                });
-                
-                setIsSubmittingReview(false);
-                setReviewSubmitted(true);
+
+                try {
+                  await addReview({
+                    id: Date.now().toString(),
+                    name: String(data.name || '').trim(),
+                    rating: reviewRating,
+                    comment: String(data.comment || '').trim(),
+                    country: String(data.country || '').trim(),
+                    visaPlan: reviewVisaPlan,
+                    status: 'pending',
+                    date: new Date().toISOString().split('T')[0]
+                  });
+                  setReviewSubmitted(true);
+                } catch (err) {
+                  console.error('Failed to submit review:', err);
+                  setReviewError('Could not submit your review right now. Please try again.');
+                } finally {
+                  setIsSubmittingReview(false);
+                }
               }}>
+                {reviewError && (
+                  <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
+                    {reviewError}
+                  </div>
+                )}
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-[#7A7369] mb-1">Your Name</label>
                     <input required name="name" type="text" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[#7A7369] mb-1">Country (Optional)</label>
-                    <input name="country" type="text" placeholder="e.g. Japan" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" />
+                    <label className="block text-sm font-medium text-[#7A7369] mb-1">Visa Plan Chosen</label>
+                    <select
+                      required
+                      name="visaPlan"
+                      value={reviewVisaPlan}
+                      onChange={(e) => {
+                        setReviewVisaPlan(e.target.value);
+                        if (reviewError) setReviewError('');
+                      }}
+                      className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C] text-[#3E3A35]"
+                    >
+                      <option value="" disabled>Select the visa plan you chose...</option>
+                      {activePlans.map(plan => {
+                        const label = plan.destinationCountry
+                          ? `${plan.name} (${plan.destinationCountry})`
+                          : plan.name;
+                        return (
+                          <option key={plan.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                      <option value="General Visa Consultation">General Visa Consultation</option>
+                      <option value="Other Visa Service">Other Visa Service</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#7A7369] mb-1">Your Location / Country (Optional)</label>
+                    <input name="country" type="text" placeholder="e.g. UAE / India / UK" className="w-full bg-white border border-[#D9CFBE] rounded-lg px-4 py-2 text-sm outline-none focus:border-[#E2B87C]" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-[#7A7369] mb-2">Rating</label>

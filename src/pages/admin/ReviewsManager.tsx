@@ -51,8 +51,13 @@ export default function ReviewsManager() {
                   </div>
                 </div>
                 <p className="text-[#3E3A35] text-sm mb-3">"{review.comment}"</p>
-                <div className="text-xs text-[#7A7369]/60">
-                  {review.name} • {review.country || 'Global'} • {new Date(review.date).toLocaleDateString()}
+                <div className="text-xs text-[#7A7369]/75 flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-[#3E3A35]">{review.name}</span>
+                  {review.visaPlan && <span className="px-2 py-0.5 bg-[#FAF8F4] border border-[#E2B87C]/30 text-[#8B6F4E] rounded text-[11px] font-medium">{review.visaPlan}</span>}
+                  <span>•</span>
+                  <span>{review.country || 'Global'}</span>
+                  <span>•</span>
+                  <span>{new Date(review.date).toLocaleDateString()}</span>
                 </div>
               </div>
             ))}
@@ -83,8 +88,11 @@ export default function ReviewsManager() {
                   </div>
                 </div>
                 <p className="text-[#3E3A35] text-sm mb-3 line-clamp-3">"{review.comment}"</p>
-                <div className="text-xs text-[#7A7369]/60">
-                  {review.name} • {review.country || 'Global'}
+                <div className="text-xs text-[#7A7369]/75 flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-[#3E3A35]">{review.name}</span>
+                  {review.visaPlan && <span className="px-2 py-0.5 bg-[#FAF8F4] border border-[#E2B87C]/30 text-[#8B6F4E] rounded text-[11px] font-medium">{review.visaPlan}</span>}
+                  <span>•</span>
+                  <span>{review.country || 'Global'}</span>
                 </div>
               </div>
             ))}
@@ -116,8 +124,10 @@ export default function ReviewsManager() {
                     </div>
                   </div>
                   <p className="text-[#7A7369] text-sm mb-3 line-clamp-3">"{review.comment}"</p>
-                  <div className="text-xs text-[#7A7369]/60">
-                    {review.name}
+                  <div className="text-xs text-[#7A7369]/60 flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-[#3E3A35]">{review.name}</span>
+                    {review.visaPlan && <span className="px-2 py-0.5 bg-[#FAF8F4] border border-[#E2B87C]/30 text-[#8B6F4E] rounded text-[11px] font-medium">{review.visaPlan}</span>}
+                    {review.country && <span>• {review.country}</span>}
                   </div>
                 </div>
               ))}

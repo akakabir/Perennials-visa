@@ -64,51 +64,67 @@ const ApplicationsManager = lazy(() => import('./pages/admin/ApplicationsManager
 const ApplicationHistory = lazy(() => import('./pages/admin/ApplicationHistory'));
 const ReviewsManager = lazy(() => import('./pages/admin/ReviewsManager'));
 const ProcessStepsManager = lazy(() => import('./pages/admin/ProcessStepsManager'));
+const FAQsManager = lazy(() => import('./pages/admin/FAQsManager'));
 const SettingsManager = lazy(() => import('./pages/admin/SettingsManager'));
 const EmailCenter = lazy(() => import('./pages/admin/EmailCenter'));
 const Analytics = lazy(() => import('./pages/admin/Analytics'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+
+function AppShell() {
+  const { isDataLoaded, siteSettings } = useAppContext();
+
+  return (
+    <>
+      <LoadingSequence />
+      {isDataLoaded && siteSettings && (
+        <>
+          <AppSEOUpdater />
+          <BrowserRouter>
+            <ScrollToTop />
+            <Cursor />
+            <Chatbot />
+            <FloatingContact />
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#E2B87C] border-t-transparent"></div></div>}>
+              <Routes>
+
+                <Route path="/" element={<><Navbar /><main className="min-h-screen pt-24"><Home /></main><Footer /></>} />
+                <Route path="/about" element={<><Navbar /><main className="min-h-screen pt-28"><About /></main><Footer /></>} />
+                <Route path="/faqs" element={<><Navbar /><main className="min-h-screen pt-28"><FAQs /></main><Footer /></>} />
+                <Route path="/faq" element={<Navigate to="/faqs" replace />} />
+                <Route path="/status" element={<Status />} />
+
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/adminanalytics" element={<Navigate to="/admin/analytics" replace />} />
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<Dashboard />} />
+                  <Route path="plans" element={<PlansManager />} />
+                  <Route path="pricing" element={<PricingManager />} />
+                  <Route path="applications" element={<ApplicationsManager />} />
+                  <Route path="application-history" element={<ApplicationHistory />} />
+                  <Route path="reviews" element={<ReviewsManager />} />
+                  <Route path="process-steps" element={<ProcessStepsManager />} />
+                  <Route path="faqs" element={<FAQsManager />} />
+                  <Route path="settings" element={<SettingsManager />} />
+                  <Route path="emails" element={<EmailCenter />} />
+                  <Route path="analytics" element={<Analytics />} />
+                </Route>
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </>
+      )}
+    </>
+  );
+}
 
 // [MAIN ROUTER COMPONENT] Wraps application in Context and handles all Route definitions
 // [UI COMPONENT] App - Renders the App view
 export default function App() {
   return (
     <AppProvider>
-      <LoadingSequence />
-      <AppSEOUpdater />
-      <BrowserRouter>
-        <ScrollToTop />
-        <Cursor />
-        <Chatbot />
-        <FloatingContact />
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#E2B87C] border-t-transparent"></div></div>}>
-          <Routes>
-
-            <Route path="/" element={<><Navbar /><main className="min-h-screen pt-24"><Home /></main><Footer /></>} />
-            <Route path="/about" element={<><Navbar /><main className="min-h-screen pt-28"><About /></main><Footer /></>} />
-            <Route path="/faqs" element={<><Navbar /><main className="min-h-screen pt-28"><FAQs /></main><Footer /></>} />
-            <Route path="/faq" element={<Navigate to="/faqs" replace />} />
-            <Route path="/status" element={<Status />} />
-
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/adminanalytics" element={<Navigate to="/admin/analytics" replace />} />
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="plans" element={<PlansManager />} />
-              <Route path="pricing" element={<PricingManager />} />
-              <Route path="applications" element={<ApplicationsManager />} />
-              <Route path="application-history" element={<ApplicationHistory />} />
-              <Route path="reviews" element={<ReviewsManager />} />
-              <Route path="process-steps" element={<ProcessStepsManager />} />
-              <Route path="settings" element={<SettingsManager />} />
-              <Route path="emails" element={<EmailCenter />} />
-              <Route path="analytics" element={<Analytics />} />
-            </Route>
-
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <AppShell />
     </AppProvider>
   );
 }

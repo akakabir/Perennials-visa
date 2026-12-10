@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, Outlet, Link, useLocation } from 'react-router-dom';
-import { Globe2, Mail, LayoutDashboard, FileText, DollarSign, Users, MessageSquare, Settings, BarChart2, LogOut, Archive } from 'lucide-react';
+import { Globe2, Mail, LayoutDashboard, FileText, DollarSign, Users, MessageSquare, Settings, BarChart2, LogOut, Archive, HelpCircle } from 'lucide-react';
 import { useAppContext } from '../../store/AppContext';
 import { cn } from '../../lib/utils';
 
@@ -36,6 +36,7 @@ export default function AdminLayout() {
     { name: 'Email Drafts', path: '/admin/emails', icon: Mail },
     { name: 'Reviews', path: '/admin/reviews', icon: MessageSquare },
     { name: 'Process Steps', path: '/admin/process-steps', icon: Settings },
+    { name: 'FAQs', path: '/admin/faqs', icon: HelpCircle },
     { name: 'Site Settings', path: '/admin/settings', icon: Settings },
     { name: 'Analytics', path: '/admin/analytics', icon: BarChart2 },
   ];

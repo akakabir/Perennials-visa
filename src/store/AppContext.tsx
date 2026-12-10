@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { VisaPlan, Application, Review, SiteSettings, ProcessStep, EmailTemplate, EmailDraft, AdminAccount } from '../types';
+import { VisaPlan, Application, Review, SiteSettings, ProcessStep, EmailTemplate, EmailDraft, AdminAccount, FAQ } from '../types';
 import { db, auth } from '../lib/firebase';
 import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
@@ -13,6 +13,7 @@ interface AppContextType {
   emailTemplates: EmailTemplate[];
   emailDrafts: EmailDraft[];
   admins: AdminAccount[];
+  faqs: FAQ[];
   isDataLoaded: boolean;
   authLoading: boolean;
   adminLoggedIn: boolean;
@@ -43,6 +44,9 @@ interface AppContextType {
   updateProcessStep: (step: ProcessStep) => Promise<void>;
   addProcessStep: (step: ProcessStep) => Promise<void>;
   deleteProcessStep: (id: string) => Promise<void>;
+  addFAQ: (faq: FAQ) => Promise<void>;
+  updateFAQ: (faq: FAQ) => Promise<void>;
+  deleteFAQ: (id: string) => Promise<void>;
   addAdmin: (data: { email: string; name?: string; role: string }) => Promise<void>;
   updateAdmin: (uid: string, data: Partial<AdminAccount>) => Promise<void>;
   deleteAdmin: (uid: string) => Promise<void>;
@@ -62,17 +66,56 @@ const DEFAULT_PLANS: VisaPlan[] = [
 const DEFAULT_SETTINGS: SiteSettings = {
   siteName: 'Perennials Visa',
   logoUrl: '/logo.png',
-  phone: '+971 50 123 4567',
+  phone: '+971 4 123 4567',
   whatsapp: '971501234567',
-  instagram: 'perennials.visa',
-  email: 'info@perennialsvisa.com',
-  address: 'Dubai, UAE',
-  heroHeadline: 'Your Gateway to Global Horizons',
-  heroSubheading: 'Expert visa consultancy for individuals and businesses worldwide.',
-  aboutBlurb: 'Professional assistance for tourism and short-stay business visa applications worldwide.',
+  instagram: '@perennialsvisa',
+  email: 'contact@perennialsvisa.com',
+  address: 'Level 14, Boulevard Plaza, Downtown Dubai, UAE',
+  heroHeadline: 'Navigate Your Global Journey with Confidence.',
+  heroSubheading: 'Expert visa consultancy for professionals, investors, and travelers seeking seamless global mobility.',
+  aboutBlurb: 'Perennials Visa is a premium consultancy dedicated to simplifying complex visa procedures with transparency and expertise.',
   footerText: '© 2026 Perennials Visa. All rights reserved.',
-  defaultFromEmail: 'info@perennialsvisa.com'
+  defaultFromEmail: 'contact@perennialsvisa.com'
 };
+
+export const DEFAULT_FAQS: FAQ[] = [
+  {
+    id: 'faq-1',
+    question: 'What types of visas does Perennials assist with?',
+    answer: 'We specialize in providing assistance for tourism and short-stay business visa applications to destinations worldwide.',
+    order: 1
+  },
+  {
+    id: 'faq-2',
+    question: 'Do you handle work or employment visas?',
+    answer: 'No. Perennials focuses exclusively on tourism and short-stay business visa applications. We do not assist with work visas, employment permits, immigration, or permanent residency.',
+    order: 2
+  },
+  {
+    id: 'faq-3',
+    question: 'Can you guarantee visa approval?',
+    answer: 'No. Visa decisions are made solely by the relevant embassy, consulate, or immigration authority. Perennials provides professional assistance with application preparation and documentation, but we cannot guarantee the outcome of any application.',
+    order: 3
+  },
+  {
+    id: 'faq-4',
+    question: 'Do I need to visit your office?',
+    answer: 'Initial consultations and document coordination can often be handled remotely for your convenience. However, some application processes may require your physical attendance at an embassy or application center, depending on the destination and application procedure.',
+    order: 4
+  },
+  {
+    id: 'faq-5',
+    question: 'How do I start?',
+    answer: 'You can start by contacting us directly through WhatsApp or phone or filling in the contact form at the end of the website. Tell us your intended destination and travel dates, and our team will guide you on the next steps.',
+    order: 5
+  },
+  {
+    id: 'faq-6',
+    question: 'Do you assist with both tourism and business travel?',
+    answer: 'Yes, we provide specialized assistance for both short-stay business visa applications and general tourism visas.',
+    order: 6
+  }
+];
 
 const DEFAULT_TEMPLATES: EmailTemplate[] = [
   { id: 't1', name: 'Assessment - Not Recommended to Proceed', subject: 'Visa Assessment Update - {{referenceId}}', body: 'Hello {{applicantName}},\n\nThank you for allowing Perennials to review your visa profile.\n\nBased on the information currently available, we are unable to recommend proceeding with the visa application at this stage.\n\nThis assessment is based on the information provided and does not represent a decision by the relevant immigration authority.\n\nIf your circumstances change or additional supporting documents become available, we can review your profile again.\n\nRegards,\nPerennials\n\n{{companyEmail}}\n{{companyPhone}}' },
@@ -87,15 +130,31 @@ const DEFAULT_STEPS: ProcessStep[] = [
 ];
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [visaPlans, setVisaPlans] = useState<VisaPlan[]>(DEFAULT_PLANS);
+  const [visaPlans, setVisaPlans] = useState<VisaPlan[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
-  const [processSteps, setProcessSteps] = useState<ProcessStep[]>(DEFAULT_STEPS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
+  const [processSteps, setProcessSteps] = useState<ProcessStep[]>([]);
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>(DEFAULT_TEMPLATES);
   const [emailDrafts, setEmailDrafts] = useState<EmailDraft[]>([]);
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
+  const [faqs, setFaqs] = useState<FAQ[]>([]);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const initialReviewsResolvedRef = React.useRef(false);
+  const publicResolvedRef = React.useRef({
+    settings: false,
+    plans: false,
+    steps: false,
+    faqs: false,
+    reviews: false,
+  });
+
+  const markPublicReadyIfAllResolved = React.useCallback(() => {
+    const r = publicResolvedRef.current;
+    if (r.settings && r.plans && r.steps && r.faqs && r.reviews) {
+      setIsDataLoaded(true);
+    }
+  }, []);
 
   // Real Firebase Auth state
   const [adminUser, setAdminUser] = useState<User | null>(null);
@@ -184,71 +243,89 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribeAuth();
   }, []);
 
-  // 2. Public Firestore listeners (visaPlans, processSteps, siteSettings, reviews)
+  // 2. Public Firestore listeners (visaPlans, processSteps, siteSettings, faqs)
   useEffect(() => {
-    let resolved = 0;
-    const markResolved = () => {
-      resolved++;
-      if (resolved >= 2) {
-        setIsDataLoaded(true);
-      }
-    };
     const safetyTimer = setTimeout(() => {
+      setSiteSettings(prev => prev ?? DEFAULT_SETTINGS);
       setIsDataLoaded(true);
-    }, 1800);
+    }, 10000);
 
     const unsubscribePlans = onSnapshot(
       collection(db, 'visaPlans'),
       (snapshot) => {
-        markResolved();
-        if (snapshot.empty) {
-          DEFAULT_PLANS.forEach(plan => setDoc(doc(db, 'visaPlans', plan.id), plan).catch(() => {}));
-          setVisaPlans(DEFAULT_PLANS);
-        } else {
-          setVisaPlans(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as VisaPlan)));
-        }
+        setVisaPlans(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as VisaPlan)));
+        publicResolvedRef.current.plans = true;
+        markPublicReadyIfAllResolved();
       },
       (err) => {
-        markResolved();
         console.warn('Firestore visaPlans listener notice:', err.message);
+        publicResolvedRef.current.plans = true;
+        markPublicReadyIfAllResolved();
       }
     );
 
     const unsubscribeSettings = onSnapshot(
       doc(db, 'siteSettings', 'global'),
       (docSnap) => {
-        markResolved();
         if (docSnap.exists()) {
-          const data = docSnap.data() as unknown as SiteSettings;
-          setSiteSettings(prev => ({
-            ...prev,
-            ...data
-          }));
+          const raw = docSnap.data() as Record<string, any>;
+          setSiteSettings({
+            siteName: raw.siteName ?? raw.companyName ?? '',
+            logoUrl: raw.logoUrl ?? '/logo.png',
+            phone: raw.phone ?? '',
+            whatsapp: raw.whatsapp ?? '',
+            instagram: raw.instagram ?? '',
+            email: raw.email ?? '',
+            address: raw.address ?? '',
+            heroHeadline: raw.heroHeadline ?? '',
+            heroSubheading: raw.heroSubheading ?? '',
+            aboutBlurb: raw.aboutBlurb ?? '',
+            footerText: raw.footerText ?? '',
+            defaultFromEmail: raw.defaultFromEmail ?? raw.email ?? '',
+          });
         } else {
-          setDoc(doc(db, 'siteSettings', 'global'), DEFAULT_SETTINGS).catch(() => {});
           setSiteSettings(DEFAULT_SETTINGS);
         }
+        publicResolvedRef.current.settings = true;
+        markPublicReadyIfAllResolved();
       },
       (err) => {
-        markResolved();
         console.warn('Firestore siteSettings listener notice:', err.message);
+        setSiteSettings(prev => prev ?? DEFAULT_SETTINGS);
+        publicResolvedRef.current.settings = true;
+        markPublicReadyIfAllResolved();
       }
     );
 
     const unsubscribeSteps = onSnapshot(
       collection(db, 'processSteps'),
       (snapshot) => {
-        if (snapshot.empty) {
-          DEFAULT_STEPS.forEach(step => setDoc(doc(db, 'processSteps', step.id), step).catch(() => {}));
-          setProcessSteps(DEFAULT_STEPS);
-        } else {
-          const steps = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ProcessStep));
-          steps.sort((a, b) => a.order - b.order);
-          setProcessSteps(steps);
-        }
+        const steps = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ProcessStep));
+        steps.sort((a, b) => a.order - b.order);
+        setProcessSteps(steps);
+        publicResolvedRef.current.steps = true;
+        markPublicReadyIfAllResolved();
       },
       (err) => {
         console.warn('Firestore processSteps listener notice:', err.message);
+        publicResolvedRef.current.steps = true;
+        markPublicReadyIfAllResolved();
+      }
+    );
+
+    const unsubscribeFaqs = onSnapshot(
+      collection(db, 'faqs'),
+      (snapshot) => {
+        const faqList = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as FAQ));
+        faqList.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        setFaqs(faqList);
+        publicResolvedRef.current.faqs = true;
+        markPublicReadyIfAllResolved();
+      },
+      (err) => {
+        console.warn('Firestore faqs listener notice:', err.message);
+        publicResolvedRef.current.faqs = true;
+        markPublicReadyIfAllResolved();
       }
     );
 
@@ -257,8 +334,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       unsubscribePlans();
       unsubscribeSettings();
       unsubscribeSteps();
+      unsubscribeFaqs();
     };
-  }, []);
+  }, [markPublicReadyIfAllResolved]);
 
   // 3. Reviews listener: query only 'approved' for public, load all when admin signed in
   useEffect(() => {
@@ -271,16 +349,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       reviewsQuery,
       (snapshot) => {
         setReviews(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Review)));
+        if (!initialReviewsResolvedRef.current) {
+          initialReviewsResolvedRef.current = true;
+          publicResolvedRef.current.reviews = true;
+          markPublicReadyIfAllResolved();
+        }
       },
       (err) => {
         console.warn('Firestore reviews listener notice:', err.message);
+        if (!initialReviewsResolvedRef.current) {
+          initialReviewsResolvedRef.current = true;
+          publicResolvedRef.current.reviews = true;
+          markPublicReadyIfAllResolved();
+        }
       }
     );
 
     return () => {
       unsubscribeReviews();
     };
-  }, [adminLoggedIn]);
+  }, [adminLoggedIn, markPublicReadyIfAllResolved]);
 
   // 3. Admin-Only Firestore Listeners (applications, admins, emailTemplates, emailDrafts, emailHistory)
   // Strictly subscribe ONLY when an admin is signed in!
@@ -401,6 +489,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const addEmailDraft = async (d: EmailDraft) => await setDoc(doc(db, 'emailDrafts', d.id), { ...d });
   const deleteEmailDraft = async (id: string) => await deleteDoc(doc(db, 'emailDrafts', id));
 
+  // FAQ management
+  const addFAQ = async (faq: FAQ) => {
+    await setDoc(doc(db, 'faqs', faq.id), { ...faq });
+  };
+  const updateFAQ = async (faq: FAQ) => {
+    await updateDoc(doc(db, 'faqs', faq.id), { ...faq });
+  };
+  const deleteFAQ = async (id: string) => {
+    await deleteDoc(doc(db, 'faqs', id));
+  };
+
   // Admin management
   const addAdmin = async (data: { email: string; name?: string; role: string }) => {
     const idToken = await auth.currentUser?.getIdToken();
@@ -450,27 +549,19 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const contextValue = React.useMemo(() => {
-    if (!siteSettings) return undefined;
-    return {
-      visaPlans, applications, reviews, siteSettings, processSteps, emailTemplates, emailDrafts, admins,
-      isDataLoaded, authLoading, adminLoggedIn, adminUser, adminEmail, adminUid, adminRole, adminUsername: adminEmail,
-      setAdminLoggedIn: setAdminLoggedInStatus, setAdminUsername, logout,
-      updateVisaPlan, addVisaPlan, deleteVisaPlan,
-      updateApplication, addApplication, deleteApplication, updateReview, addReview, deleteReview, updateSiteSettings,
-      updateProcessStep, addProcessStep, deleteProcessStep, updateEmailTemplate, addEmailTemplate, deleteEmailTemplate,
-      updateEmailDraft, addEmailDraft, deleteEmailDraft,
-      addAdmin, updateAdmin, deleteAdmin
-    };
-  }, [visaPlans, applications, reviews, siteSettings, processSteps, emailTemplates, emailDrafts, admins, isDataLoaded, authLoading, adminLoggedIn, adminUser, adminEmail, adminUid, adminRole]);
-
-  if (!siteSettings || !contextValue) {
-    return (
-      <div className="min-h-screen bg-[#FCFBF8] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#E2B87C] border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  const contextValue = React.useMemo<AppContextType>(() => ({
+    visaPlans, applications, reviews,
+    siteSettings: siteSettings as SiteSettings,
+    processSteps, emailTemplates, emailDrafts, admins, faqs,
+    isDataLoaded, authLoading, adminLoggedIn, adminUser, adminEmail, adminUid, adminRole, adminUsername: adminEmail,
+    setAdminLoggedIn: setAdminLoggedInStatus, setAdminUsername, logout,
+    updateVisaPlan, addVisaPlan, deleteVisaPlan,
+    updateApplication, addApplication, deleteApplication, updateReview, addReview, deleteReview, updateSiteSettings,
+    updateProcessStep, addProcessStep, deleteProcessStep, updateEmailTemplate, addEmailTemplate, deleteEmailTemplate,
+    updateEmailDraft, addEmailDraft, deleteEmailDraft,
+    addFAQ, updateFAQ, deleteFAQ,
+    addAdmin, updateAdmin, deleteAdmin
+  }), [visaPlans, applications, reviews, siteSettings, processSteps, emailTemplates, emailDrafts, admins, faqs, isDataLoaded, authLoading, adminLoggedIn, adminUser, adminEmail, adminUid, adminRole]);
 
   return (
     <AppContext.Provider value={contextValue}>

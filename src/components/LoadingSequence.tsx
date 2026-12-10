@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useAppContext } from '../store/AppContext';
 
 type SequencePhase = 1 | 2 | 3 | 4 | 5 | 6 | 'done';
 
 // [UI COMPONENT] LoadingSequence - Continuous 6-Phase Intro Sequence
 export function LoadingSequence() {
+  const { isDataLoaded, siteSettings } = useAppContext();
   const [hasCompleted, setHasCompleted] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -39,6 +41,7 @@ export function LoadingSequence() {
     if (hasCompleted) return;
 
     if (isReducedMotion) {
+      if (!isDataLoaded) return;
       const timer = setTimeout(() => {
         try {
           sessionStorage.setItem('pv_intro_completed', 'true');
@@ -67,8 +70,11 @@ export function LoadingSequence() {
       const timer = setTimeout(() => setPhase(5), 400);
       return () => clearTimeout(timer);
     } else if (phase === 5) {
-      // Phase 5: Flipped trolley bag rolls across (800ms)
-      const timer = setTimeout(() => setPhase(6), 800);
+      // Phase 5: Trolley bag rolls across; only launch reveal phase 6 once database copy is loaded
+      if (!isDataLoaded) {
+        return;
+      }
+      const timer = setTimeout(() => setPhase(6), 400);
       return () => clearTimeout(timer);
     } else if (phase === 6) {
       // Phase 6: Horizontal plane sweeps & wipes screen to reveal site (1300ms - majestic, slower)
@@ -83,9 +89,19 @@ export function LoadingSequence() {
       }, 1300);
       return () => clearTimeout(timer);
     }
-  }, [phase, hasCompleted, isReducedMotion]);
+  }, [phase, hasCompleted, isReducedMotion, isDataLoaded]);
 
   if (hasCompleted || phase === 'done') {
+    if (!isDataLoaded || !siteSettings) {
+      return (
+        <div className="fixed inset-0 z-[999999] flex flex-col items-center justify-center bg-[#0A0F2C] select-none">
+          <div className="w-10 h-10 border-2 border-[#E2B87C] border-t-transparent rounded-full animate-spin mb-4" />
+          <div className="font-serif text-[#E2B87C] tracking-widest text-xs uppercase font-medium">
+            {siteSettings?.siteName || 'Loading...'}
+          </div>
+        </div>
+      );
+    }
     return null;
   }
 
@@ -102,7 +118,7 @@ export function LoadingSequence() {
             />
           </svg>
           <div className="font-serif text-[#E2B87C] tracking-[0.25em] text-sm uppercase font-bold">
-            Perennials Visa
+            {siteSettings?.siteName || 'Loading...'}
           </div>
         </div>
       </div>
