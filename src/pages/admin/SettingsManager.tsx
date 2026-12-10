@@ -382,7 +382,7 @@ export default function SettingsManager() {
                             setSaved(false);
                           }}
                           className={`px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
-                            isInRange
+                            isSelected
                               ? 'bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] text-white border-[#E2B87C]'
                               : 'bg-white text-[#3E3A35] border-[#D9CFBE] hover:border-[#E2B87C]'
                           }`}
