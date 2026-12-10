@@ -547,12 +547,16 @@ Please let me know the document checklist and how we can proceed with this appli
             <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-[#3E3A35] mb-6">
               {(() => {
                 const headline = siteSettings.heroHeadline || '';
-                const highlight = (siteSettings.heroHighlightText ?? 'Global').trim();
-                if (!highlight) return headline;
-                const escaped = highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const terms = (siteSettings.heroHighlightText ?? 'Global')
+                  .split(',')
+                  .map(t => t.trim())
+                  .filter(Boolean)
+                  .sort((a, b) => b.length - a.length);
+                if (terms.length === 0) return headline;
+                const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
                 const regex = new RegExp(`(${escaped})`, 'gi');
                 return headline.split(regex).map((part, i) =>
-                  part.toLowerCase() === highlight.toLowerCase() ? (
+                  terms.some(t => t.toLowerCase() === part.toLowerCase()) ? (
                     <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
                       {part}
                     </span>

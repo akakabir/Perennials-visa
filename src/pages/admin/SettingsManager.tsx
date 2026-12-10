@@ -340,24 +340,31 @@ export default function SettingsManager() {
               name="heroHighlightText"
               value={formData.heroHighlightText ?? ''}
               onChange={handleChange}
-              placeholder="e.g. Global (or click a word below)"
+              placeholder="e.g. Global, Confidence (or click words below)"
               className="w-full bg-[#FCFBF8] border border-[#D9CFBE] text-[#3E3A35] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#E2B87C]"
             />
             {formData.heroHeadline && (
               <div className="mt-2 p-2.5 bg-[#FAF8F4] border border-[#E6DFD5] rounded-lg">
-                <div className="text-[11px] text-[#7A7369] mb-1.5">Click a word to apply/remove the gradient effect:</div>
+                <div className="text-[11px] text-[#7A7369] mb-1.5">Click words to toggle the gradient effect (multiple allowed):</div>
                 <div className="flex flex-wrap gap-1.5">
                   {formData.heroHeadline.split(/\s+/).filter(Boolean).map((word, idx) => {
                     const cleanWord = word.replace(/[.,!?;:]+$/, '');
-                    const isSelected = (formData.heroHighlightText || '').trim().toLowerCase() === cleanWord.toLowerCase();
+                    const currentTerms = (formData.heroHighlightText || '')
+                      .split(',')
+                      .map(t => t.trim())
+                      .filter(Boolean);
+                    const isSelected = currentTerms.some(t => t.toLowerCase() === cleanWord.toLowerCase());
                     return (
                       <button
                         key={`${word}-${idx}`}
                         type="button"
                         onClick={() => {
+                          const nextTerms = isSelected
+                            ? currentTerms.filter(t => t.toLowerCase() !== cleanWord.toLowerCase())
+                            : [...currentTerms, cleanWord];
                           setFormData({
                             ...formData,
-                            heroHighlightText: isSelected ? '' : cleanWord,
+                            heroHighlightText: nextTerms.join(', '),
                           });
                           setIsDirty(true);
                           setSaved(false);
