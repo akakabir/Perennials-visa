@@ -25,11 +25,11 @@ export function Footer() {
 
           <div className="md:col-span-1 space-y-6">
             <Link to="/" className="flex items-center gap-3 group relative inline-flex">
-              <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 aspect-square shrink-0 rounded-full bg-[#0C0C34] p-0 shadow-md group-hover:scale-105 transition-transform duration-300 overflow-hidden">
+              <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 aspect-square shrink-0 group-hover:scale-105 transition-transform duration-300">
                 <img 
                   src={logoError ? "/logo.png" : (siteSettings?.logoUrl || "/logo.png")} 
                   alt={`${siteSettings?.siteName || 'Perennials Visa'} Logo`} 
-                  className="w-[85%] h-[85%] object-contain drop-shadow-sm" 
+                  className="w-full h-full object-contain" 
                   onError={() => setLogoError(true)}
                 />
               </div>

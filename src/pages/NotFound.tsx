@@ -18,8 +18,8 @@ export default function NotFound() {
         </div>
 
         <div className="relative z-10 text-center px-6">
-          <div className="relative inline-flex items-center justify-center w-40 h-40 mb-8 bg-[#0C0C34] rounded-full p-3 shadow-xl opacity-90">
-            <img src="/logo.png" alt="Perennials Visa Logo" className="w-full h-full object-contain drop-shadow-sm" />
+          <div className="relative inline-flex items-center justify-center w-36 h-36 mb-8">
+            <img src="/logo.png" alt="Perennials Visa Logo" className="w-full h-full object-contain" />
           </div>
 
           <h1 className="text-6xl md:text-8xl font-bold text-[#3E3A35] mb-4 tracking-tighter">

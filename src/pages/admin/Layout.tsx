@@ -46,7 +46,7 @@ export default function AdminLayout() {
       <aside className="w-64 bg-[#FCFBF8] border-r border-[#E6DFD5] flex flex-col fixed inset-y-0 left-0 z-20">
         <div className="p-6 border-b border-[#E6DFD5]">
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 flex items-center justify-center bg-[#0C0C34] rounded-full p-0.5 shadow-sm">
+            <div className="w-10 h-10 flex items-center justify-center">
               <img src="/logo.png" alt="Admin Logo" className="w-full h-full object-contain" />
             </div>
             <span className="font-bold tracking-wider text-[#3E3A35] text-base">PV ADMIN</span>

@@ -73,11 +73,11 @@ export function Navbar() {
         )}>
 
           <Link to="/" className="flex items-center gap-2 group relative z-10 shrink-0">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 aspect-square bg-[#0C0C34] rounded-full p-0 shadow-md group-hover:scale-105 transition-transform duration-300 shrink-0 overflow-hidden">
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 aspect-square group-hover:scale-105 transition-transform duration-300 shrink-0">
               <img 
                 src={logoError ? "/logo.png" : (siteSettings?.logoUrl || "/logo.png")} 
                 alt={`${siteSettings?.siteName || 'Perennials Visa'} Logo`} 
-                className="w-[85%] h-[85%] object-contain drop-shadow-sm" 
+                className="w-full h-full object-contain" 
                 onError={() => setLogoError(true)}
               />
             </div>

@@ -386,8 +386,8 @@ export default function Login() {
 
         {/* Brand Header */}
         <div className="flex flex-col items-center mb-6 relative z-10">
-          <div className="relative flex items-center justify-center w-20 h-20 mb-3 bg-[#0C0C34] rounded-full p-1.5 shadow-lg">
-            <img src="/logo.png" alt="Perennials Visa Logo" className="w-full h-full object-contain drop-shadow-sm" />
+          <div className="relative flex items-center justify-center w-20 h-20 mb-3">
+            <img src="/logo.png" alt="Perennials Visa Logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-xl font-bold text-[#3E3A35] tracking-widest uppercase">Admin Portal</h1>
           <p className="text-xs text-[#7A7369] mt-0.5">Authorized personnel only</p>
