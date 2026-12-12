@@ -447,26 +447,24 @@ export const SpecularButton = ({
       const qy = Math.max(0, Math.abs(my) - (halfY - clampedRadius));
       const dist = mouseActive ? Math.max(0, Math.hypot(qx, qy) - clampedRadius) : Infinity;
 
-      if (mouseActive && dist < st.proximity) {
-        const proximityT = 1 - dist / st.proximity;
+      const isNearby = mouseActive && dist < st.proximity;
+      if (isNearby || isHovered) {
+        const proximityT = isNearby ? (1 - dist / st.proximity) : 1;
         targetIntensity = st.idleIntensity + (st.intensity - st.idleIntensity) * proximityT;
-        if (st.followMouse) {
+        if (st.followMouse && isNearby) {
           targetSpot = loopPosition(mx, my, halfX, halfY, clampedRadius);
+          let diff = (targetSpot - currentSpot) % 1;
+          if (diff > 0.5) diff -= 1;
+          if (diff < -0.5) diff += 1;
+          currentSpot = wrap(currentSpot + diff * 0.2);
+        } else if (st.autoAnimate) {
+          currentSpot = wrap(currentSpot + st.speed * dt);
         }
       } else {
         targetIntensity = st.idleIntensity;
         if (st.autoAnimate) {
-          targetSpot = wrap(currentSpot + st.speed * dt);
+          currentSpot = wrap(currentSpot + st.speed * dt);
         }
-      }
-
-      if (st.followMouse && mouseActive && dist < st.proximity) {
-        let diff = (targetSpot - currentSpot) % 1;
-        if (diff > 0.5) diff -= 1;
-        if (diff < -0.5) diff += 1;
-        currentSpot = wrap(currentSpot + diff * 0.2);
-      } else if (st.autoAnimate) {
-        currentSpot = wrap(currentSpot + st.speed * dt);
       }
 
       currentIntensity += (targetIntensity - currentIntensity) * 0.18;

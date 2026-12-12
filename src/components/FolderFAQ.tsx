@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, X, MessageCircle, HelpCircle } from 'lucide-react';
+import { Plus, Minus, MessageCircle, HelpCircle } from 'lucide-react';
 import { Button } from './Button';
 import { useAppContext } from '../store/AppContext';
 
@@ -141,7 +141,7 @@ export function FolderFAQ({ items }: { items?: FAQItem[] }) {
                         aria-label="Collapse FAQ"
                         className="w-9 h-9 rounded-full bg-[#FCFBF8] border-2 border-[#3E3A35] flex items-center justify-center text-[#3E3A35] group-hover/bar:scale-105 transition-transform shrink-0 ml-4 shadow-sm"
                       >
-                        <X className="w-5 h-5 stroke-[2.5]" />
+                        <Minus className="w-5 h-5 stroke-[2.5]" />
                       </button>
                     </div>
                   </motion.div>

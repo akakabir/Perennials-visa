@@ -113,10 +113,12 @@ export function Navbar() {
             </Button>
 
             <button
-              className="md:hidden text-[#7A7369] hover:text-[#3E3A35] transition-colors p-1"
+              type="button"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="md:hidden text-[#7A7369] hover:text-[#3E3A35] transition-colors p-1 flex items-center justify-center"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
-              {mobileMenuOpen ? <X /> : <Menu />}
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>

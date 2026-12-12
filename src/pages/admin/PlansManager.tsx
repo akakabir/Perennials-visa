@@ -3,6 +3,7 @@ import { useAppContext } from '../../store/AppContext';
 import { Button } from '../../components/Button';
 import { Plus, Edit2, Trash2, X, Save } from 'lucide-react';
 import { VisaPlan } from '../../types';
+import { CountryFlag } from '../../components/CountryFlag';
 import { cn } from '../../lib/utils';
 
 // [UI COMPONENT] PlansManager - Renders the PlansManager view
@@ -144,7 +145,7 @@ export default function PlansManager() {
         {visaPlans.map(plan => (
           <div key={plan.id} className={cn("bg-[#FCFBF8] border border-[#E6DFD5] rounded-2xl p-5 relative group", plan.status === 'archived' && "opacity-60")}>
             <div className="flex justify-between items-start mb-3">
-              <span className="text-3xl">{plan.flag}</span>
+              <CountryFlag countryOrPlan={plan.name} flag={plan.flag} size="lg" />
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => handleEdit(plan)} className="p-1.5 bg-[#FCFBF8] text-[#7A7369] hover:text-[#E2B87C] rounded-lg border border-[#E6DFD5]" title="Edit Plan"><Edit2 className="w-4 h-4" /></button>
                 <button onClick={() => window.confirm(`Permanently delete "${plan.name}" visa plan? This action cannot be undone.`) && deleteVisaPlan(plan.id)} className="p-1.5 bg-[#FCFBF8] text-[#7A7369] hover:text-red-500 rounded-lg border border-[#E6DFD5]" title="Delete Plan"><Trash2 className="w-4 h-4" /></button>

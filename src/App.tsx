@@ -20,6 +20,25 @@ function AppSEOUpdater() {
       if (metaDescription) {
         metaDescription.setAttribute('content', siteSettings.aboutBlurb || 'Expert visa consultancy');
       }
+
+      // Maintain logo as favicon on the webpage title
+      const logoPath = siteSettings.logoUrl || '/logo.png';
+      let iconLink: HTMLLinkElement | null = document.querySelector("link[rel='icon']");
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.type = 'image/png';
+      iconLink.href = logoPath;
+
+      let appleIcon: HTMLLinkElement | null = document.querySelector("link[rel='apple-touch-icon']");
+      if (!appleIcon) {
+        appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        document.head.appendChild(appleIcon);
+      }
+      appleIcon.href = logoPath;
     }
   }, [siteSettings]);
   

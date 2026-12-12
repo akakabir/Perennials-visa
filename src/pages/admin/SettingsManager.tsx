@@ -381,9 +381,9 @@ export default function SettingsManager() {
                             setIsDirty(true);
                             setSaved(false);
                           }}
-                          className={`px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
+                          className={`px-2 py-0.5 rounded-md text-xs font-semibold border transition-colors ${
                             isSelected
-                              ? 'bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D] text-white border-[#E2B87C]'
+                              ? 'bg-gradient-to-r from-[#D99A45] to-[#9E6212] text-white border-[#D99A45] shadow-sm'
                               : 'bg-white text-[#3E3A35] border-[#D9CFBE] hover:border-[#E2B87C]'
                           }`}
                         >

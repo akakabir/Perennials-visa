@@ -29,23 +29,23 @@ export function Button({ variant = 'primary', size = 'md', className, children, 
   // Perennial Visa colors derived directly from call button:
   // Primary: call button gold #E2B87C with deep contrast text #0A0A31 and shining polished silver ring
   // Secondary: soft warm background #F0EEE9 with dark text #3E3A35
-  // Outline: transparent background with call button gold rim #E2B87C and gold text
+  // Outline: warm gold-accented background with call button gold rim #E2B87C and gold text
   const getTint = () => {
     if (isPrimary) return '#E2B87C'; // Exact gold from call button
     if (isSecondary) return '#F0EEE9';
-    return 'transparent'; // outline
+    return '#E2B87C'; // Warm gold tint
   };
 
   const getTextColor = () => {
     if (isPrimary) return '#0A0A31'; // Deep contrast navy from call button
     if (isSecondary) return '#3E3A35';
-    return '#E2B87C'; // outline gold #E2B87C
+    return '#7A4D0E'; // Rich deep gold text
   };
   
   const getBaseColor = () => {
     if (isPrimary) return '#D8DEE4'; // Bright polished metallic silver ring
     if (isSecondary) return '#D9CFBE';
-    return '#E2B87C'; // Gold #E2B87C
+    return '#D8DEE4'; // Shining silver ring
   };
   
   const getLineColor = () => {
@@ -55,7 +55,7 @@ export function Button({ variant = 'primary', size = 'md', className, children, 
   const getTintOpacity = () => {
     if (isPrimary) return 1;
     if (isSecondary) return 1;
-    return 0; // outline
+    return 0.15; // Soft gold tint so outline buttons never render as plain white
   };
 
   return (
@@ -68,16 +68,16 @@ export function Button({ variant = 'primary', size = 'md', className, children, 
       textColor={getTextColor()}
       lineColor={getLineColor()}
       baseColor={getBaseColor()}
-      intensity={1.05}
-      idleIntensity={0.38}
-      shineSize={7}
-      shineFade={20}
-      thickness={1.5}
-      glow={0.85}
-      speed={0.12}
+      intensity={1.2}
+      idleIntensity={0.65}
+      shineSize={8}
+      shineFade={22}
+      thickness={1.6}
+      glow={0.95}
+      speed={0.14}
       autoAnimate={true}
       followMouse={true}
-      proximity={75}
+      proximity={85}
       data-variant={variant}
       {...props}
     >

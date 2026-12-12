@@ -9,6 +9,7 @@ import { useAppContext } from '../store/AppContext';
 import { VisaPlan, Price } from '../types';
 import { generateReferenceId } from '../lib/referenceId';
 import { validateEmail, validatePhone } from '../lib/validation';
+import { CountryFlag } from '../components/CountryFlag';
 
 // [UI COMPONENT] Home - Renders the Home view
 export default function Home() {
@@ -227,7 +228,10 @@ Please let me know the document checklist and how we can proceed with this appli
                   <div className="bg-[#F0EEE9] border border-[#E6DFD5] rounded-2xl p-4 inline-block text-left my-2 w-full max-w-sm">
                     <div className="text-xs text-[#7A7369]">Application Reference:</div>
                     <div className="font-mono text-lg font-bold text-[#3E3A35]">{submittedRef}</div>
-                    <div className="text-xs text-[#7A7369]/80 mt-1">Visa Plan: {checkoutPlan.name} {checkoutPlan.flag}</div>
+                    <div className="text-xs text-[#7A7369]/80 mt-1 flex items-center gap-1.5">
+                      <span>Visa Plan: {checkoutPlan.name}</span>
+                      <CountryFlag countryOrPlan={checkoutPlan.name} flag={checkoutPlan.flag} size="sm" />
+                    </div>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3 pt-2">
                     {submittedMode === 'whatsapp' && (
@@ -239,20 +243,20 @@ Please let me know the document checklist and how we can proceed with this appli
                         Re-open WhatsApp
                       </button>
                     )}
-                    <button
+                    <Button
                       onClick={handleCloseModal}
-                      className="flex-1 h-11 bg-white border border-[#D9CFBE] text-[#3E3A35] hover:bg-[#F0EEE9] font-medium rounded-xl transition-all"
+                      className="flex-1 h-11"
                     >
                       Done
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
                 <>
                   <div className="flex items-start justify-between mb-4 pr-8">
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-3xl">{checkoutPlan.flag}</span>
+                      <div className="flex items-center gap-2.5 mb-1">
+                        <CountryFlag countryOrPlan={checkoutPlan.name} flag={checkoutPlan.flag} size="lg" />
                         <h3 className="text-2xl font-bold text-[#3E3A35]">{checkoutPlan.name}</h3>
                       </div>
                       <p className="text-xs text-[#7A7369]">{checkoutPlan.destinationCountry} • Processing: <span className="font-medium text-[#3E3A35]">{checkoutPlan.processingTime}</span></p>
@@ -520,31 +524,34 @@ Please let me know the document checklist and how we can proceed with this appli
         )}
       </AnimatePresence>
 
-      <section className="relative pt-20 pb-32 overflow-hidden flex items-center justify-center min-h-[90vh]">
+      <section className="relative pt-24 pb-32 overflow-hidden flex items-center justify-center min-h-[90vh] bg-[#FCFBF8]">
         {/* Hero background: world-map & landmark artwork, softened so the headline stays readable */}
         <div
-          className="absolute inset-0 z-0 pointer-events-none"
+          className="absolute inset-0 z-0 pointer-events-none select-none"
           style={{
             // Feather the image into the page at the top and bottom so there is no hard edge
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%)',
-            maskImage: 'linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 15%, #000 80%, transparent 100%)',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, #000 15%, #000 80%, transparent 100%)',
           }}
         >
           <img
             src="/hero-background.png"
             alt=""
             aria-hidden="true"
-            className="w-full h-full object-cover object-center"
+            className="w-full h-full object-cover object-center opacity-30 md:opacity-35 saturate-90"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F4]/45 via-[#FAF8F4]/25 to-[#FAF8F4]/60" />
+          {/* Multi-tier contrast shield so text stays crisp and readable */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FCFBF8]/80 via-[#FCFBF8]/45 to-[#FCFBF8]/90" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(252,251,248,0.96)_0%,_rgba(252,251,248,0.82)_45%,_rgba(252,251,248,0.15)_100%)]" />
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
+            className="max-w-4xl mx-auto"
           >
-            <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-[#3E3A35] mb-6">
+            <h1 className="text-4xl sm:text-5xl md:text-7xl font-serif font-bold tracking-tight text-[#1A1815] mb-6 drop-shadow-[0_1px_2px_rgba(255,255,255,0.95)]">
               {(() => {
                 const headline = siteSettings.heroHeadline || '';
                 const terms = (siteSettings.heroHighlightText ?? 'Global')
@@ -557,7 +564,7 @@ Please let me know the document checklist and how we can proceed with this appli
                 const regex = new RegExp(`\\b(${escaped})\\b`, 'gi');
                 return headline.split(regex).map((part, i) =>
                   terms.some(t => t.toLowerCase() === part.toLowerCase()) ? (
-                    <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#E2B87C] to-[#8C8D8D]">
+                    <span key={i} className="text-transparent bg-clip-text bg-gradient-to-r from-[#D99A45] via-[#C5862B] to-[#9E6212] font-extrabold drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">
                       {part}
                     </span>
                   ) : (
@@ -566,7 +573,7 @@ Please let me know the document checklist and how we can proceed with this appli
                 );
               })()}
             </h1>
-            <p className="text-lg md:text-xl text-[#7A7369] max-w-2xl mx-auto mb-10 font-light leading-relaxed">
+            <p className="text-base sm:text-lg md:text-xl text-[#2E2A25] max-w-2xl mx-auto mb-10 font-medium leading-relaxed drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]">
               {siteSettings.heroSubheading}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -701,7 +708,7 @@ Please let me know the document checklist and how we can proceed with this appli
                 <div key={plan.id} className="bg-[#FCFBF8] border border-[#E6DFD5] rounded-2xl overflow-hidden flex flex-col group hover:border-[#E2B87C]/40 transition-colors">
                   <div className="p-8 flex-1 flex flex-col">
                     <div className="flex items-center justify-between mb-4">
-                      <span className="text-3xl">{plan.flag}</span>
+                      <CountryFlag countryOrPlan={plan.name} flag={plan.flag} size="lg" />
                       <span className="text-xs font-medium px-2.5 py-1 bg-[#FAF8F4] text-[#7A7369] rounded-md border border-[#E6DFD5]">
                         {plan.processingTime}
                       </span>
@@ -733,9 +740,9 @@ Please let me know the document checklist and how we can proceed with this appli
                   </div>
                   <div className="p-4 border-t border-[#E6DFD5] bg-[#F0EEE9]">
                     <Button onClick={() => setCheckoutPlan(plan)} className="w-full">
-                      <ArrowRight className="w-4 h-4 text-white/40 group-hover:text-white/80 transition-colors" />
-                      <span className="flex-1 text-center">Select Plan</span>
-                      <Plane className="w-5 h-5 text-white/40 group-hover:text-white/80 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-300" />
+                      <ArrowRight className="w-4 h-4 text-[#0A0A31]/70 group-hover:text-[#0A0A31] transition-colors" />
+                      <span className="flex-1 text-center font-bold">Select Plan</span>
+                      <Plane className="w-5 h-5 text-[#0A0A31]/70 group-hover:text-[#0A0A31] group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-300" />
                     </Button>
                   </div>
                 </div>
@@ -791,10 +798,10 @@ Please let me know the document checklist and how we can proceed with this appli
                     key={planLabel}
                     type="button"
                     onClick={() => setSelectedReviewPlanFilter(planLabel)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm ${
                       selectedReviewPlanFilter === planLabel
-                        ? 'bg-[#3E3A35] text-white border-[#3E3A35]'
-                        : 'bg-[#FCFBF8] text-[#7A7369] border-[#D9CFBE] hover:border-[#E2B87C] hover:text-[#3E3A35]'
+                        ? 'bg-[#E2B87C] text-[#0A0A31] border-[#E2B87C] shadow-[0_2px_8px_rgba(226,184,124,0.4)]'
+                        : 'bg-[#FCFBF8] text-[#5C564D] border-[#D9CFBE] hover:border-[#E2B87C] hover:text-[#0A0A31]'
                     }`}
                   >
                     {planLabel === 'All' ? 'All Visa Plans' : planLabel}
@@ -861,9 +868,8 @@ Please let me know the document checklist and how we can proceed with this appli
 
           <div className="flex justify-center">
             <Button 
-              variant="outline" 
               size="lg" 
-              className="border-[#E2B87C] text-[#E2B87C] hover:bg-[#E2B87C] hover:text-[#0A0A31]"
+              className="px-8 shadow-md"
               onClick={() => {
                 setShowReviewModal(true);
                 setReviewSubmitted(false);
@@ -908,7 +914,7 @@ Please let me know the document checklist and how we can proceed with this appli
                 <p className="text-[#7A7369] text-sm max-w-sm mx-auto">
                   Your assessment request has been submitted. Our visa specialists will review your details and contact you promptly.
                 </p>
-                <Button onClick={() => setAssessmentSubmitted(false)} variant="outline" size="sm" className="mt-4">
+                <Button onClick={() => setAssessmentSubmitted(false)} size="sm" className="mt-4">
                   Submit Another Inquiry
                 </Button>
               </div>

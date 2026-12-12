@@ -3,6 +3,7 @@ import { useAppContext } from '../../store/AppContext';
 import { Button } from '../../components/Button';
 import { Plus, Trash2, Save, X } from 'lucide-react';
 import { VisaPlan, Price } from '../../types';
+import { CountryFlag } from '../../components/CountryFlag';
 
 // [UI COMPONENT] PricingManager - Renders the PricingManager view
 export default function PricingManager() {
@@ -75,7 +76,8 @@ export default function PricingManager() {
               <div className="flex justify-between items-center mb-6 border-b border-[#E6DFD5] pb-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#3E3A35] flex items-center gap-2">
-                    <span className="text-2xl">{selectedPlan.flag}</span> {selectedPlan.name} Pricing
+                    <CountryFlag countryOrPlan={selectedPlan.name} flag={selectedPlan.flag} size="md" />
+                    <span>{selectedPlan.name} Pricing</span>
                   </h2>
                   <p className="text-xs text-[#7A7369]/60 mt-1">Configure localized pricing. Users will select their currency on the public site.</p>
                 </div>
