@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Globe2, ShieldCheck, Clock, CreditCard, ChevronRight, Star, FileText, CheckCircle, ArrowRight, Plane, MessageCircle, Copy, Check, ExternalLink, Send, Sparkles, Compass, Users } from 'lucide-react';
+import { Globe2, ShieldCheck, Clock, CreditCard, ChevronRight, Star, FileText, CheckCircle, MessageCircle, Copy, Check, ExternalLink, Send, Sparkles, Compass, Users } from 'lucide-react';
 import { Button } from '../components/Button';
 import TiltCard from '../components/TiltCard';
 import Stepper, { Step } from '../components/Stepper';
@@ -700,12 +700,11 @@ Please let me know the document checklist and how we can proceed with this appli
               return (
                 <div key={plan.id} className="bg-[#FCFBF8] border border-[#E6DFD5] rounded-2xl overflow-hidden flex flex-col group hover:border-[#E2B87C]/40 transition-colors">
                   <div className="p-8 flex-1 flex flex-col">
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="text-3xl">{plan.flag}</span>
-                      <span className="text-xs font-medium px-2.5 py-1 bg-[#FAF8F4] text-[#7A7369] rounded-md border border-[#E6DFD5]">
-                        {plan.processingTime}
-                      </span>
-                    </div>
+                    {plan.flag ? (
+                      <div className="mb-4">
+                        <span className="text-3xl">{plan.flag}</span>
+                      </div>
+                    ) : null}
                     <h3 className="text-xl font-semibold text-[#3E3A35] mb-2">{plan.name}</h3>
                     <p className="text-sm text-[#7A7369]/70 mb-6 line-clamp-2">{plan.description}</p>
 
@@ -733,9 +732,7 @@ Please let me know the document checklist and how we can proceed with this appli
                   </div>
                   <div className="p-4 border-t border-[#E6DFD5] bg-[#F0EEE9]">
                     <Button onClick={() => setCheckoutPlan(plan)} className="w-full">
-                      <ArrowRight className="w-4 h-4 text-[#0A0A31]/70 group-hover:text-[#0A0A31] transition-colors" />
-                      <span className="flex-1 text-center font-bold">Select Plan</span>
-                      <Plane className="w-5 h-5 text-[#0A0A31]/70 group-hover:text-[#0A0A31] group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-300" />
+                      Select Plan
                     </Button>
                   </div>
                 </div>
