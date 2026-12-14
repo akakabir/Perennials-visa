@@ -26,7 +26,7 @@ type Message = {
 const INITIAL_MESSAGE: Message = {
   id: 'initial',
   role: 'assistant',
-  content: 'Hello! I am the Perennials Visa assistant. Which destination are you looking to travel to, or how can I help you file your visa application today?'
+  content: 'Hello! I am your Perennials Visa assistant. Which country would you like to travel to?'
 };
 
 // [UI COMPONENT] Chatbot - Renders the Chatbot view

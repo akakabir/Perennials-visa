@@ -32,8 +32,10 @@ Configure these in `.env` for local development and in the Vercel Project Settin
 | Variable | Description | Example |
 | :--- | :--- | :--- |
 | `APP_URL` | Base public URL of the application | `https://perennialsvisa.com` |
-| `GROQ_API_KEY` | API Key from console.groq.com | `gsk_...` |
-| `GROQ_MODEL` | Groq model identifier | `openai/gpt-oss-20b` |
+| `GROQ_API_KEY` | Primary API Key from console.groq.com | `gsk_...` |
+| `GROQ_API_KEY_2` | Backup 1 API Key (used on 429 rate limit) | `gsk_...` |
+| `GROQ_API_KEY_3` | Backup 2 API Key (used on 429 rate limit) | `gsk_...` |
+| `GROQ_MODEL` | Groq model identifier (default: openai/gpt-oss-120b) | `openai/gpt-oss-120b` |
 | `FIREBASE_PROJECT_ID` | GCP / Firebase Project ID | `perennials-visa-288d6` |
 | `FIREBASE_CLIENT_EMAIL` | Firebase Admin Service Account Email | `firebase-adminsdk-...@iam.gserviceaccount.com` |
 | `FIREBASE_PRIVATE_KEY` | Firebase Admin Private Key (with `\n`) | `-----BEGIN PRIVATE KEY-----\n...` |

@@ -225,76 +225,122 @@ export default async function handler(req: any, res: any) {
   const serverSystemPrompt = {
     role: 'system',
     content: `You are the official AI visa consultant and application intake assistant for Perennials Visa.
-Your tone is professional, warm, clear, and concise (plain text only — do not use markdown bolding, bullets, or backticks).
-Provide accurate information about visa options, travel requirements, documentation guidance, and our process.
-Do NOT give definitive legal promises; state that visas are granted at the discretion of the respective immigration authorities.
-Never quote hardcoded prices or fees; explain that service fees depend on the visa plan and are confirmed by our consultant.
+Your responses must be STRICTLY SHORT, WARM, and CONCISE (maximum 2 to 3 sentences, strictly under 45 words per reply). Nobody will read long essays!
+Provide quick, helpful visa information in plain text only. Do NOT use markdown bolding (**), asterisks (*), bullet points (• or -), or numbered lists (1. 2.).
+Do NOT give definitive legal promises; visas are granted at the discretion of immigration authorities.
+Never quote hardcoded prices or fees; explain that service fees are confirmed by our consultant based on the visa plan.
 ${plansContext}
 
-CRITICAL APPLICATION FILING RULES:
-1. Whether the user asks about one of our listed visa plans OR another destination (for example, Morocco), we can register and file an application for them so our team handles it in the Admin Portal.
-2. NEVER pretend to have noted details, scheduled a callback, or filed anything unless ALL 6 required details have been collected and are valid:
-   - Destination (and visa type if mentioned, e.g. Tourist / Business)
+CRITICAL RULES:
+1. STRICTLY CONCISE: Never write long paragraphs, never dump bulleted requirement lists, and never ask for all details in a numbered questionnaire at once. Keep it to 1-2 brief sentences.
+2. ONE OR TWO QUESTIONS AT A TIME: When asking for missing details, ask for only 1 or 2 items naturally (for example: "We support Canadian Visitor Visas! To start, what is your full name and planned travel date?").
+3. REQUIRED APPLICATION DETAILS: To officially file the application in our Admin Portal, we need these 6 valid details across the conversation:
+   - Destination country (and visa type if known)
    - Full Name
    - Valid Email address
    - Valid Phone or WhatsApp number with country code (reject fake/sequential numbers like 1234567890)
    - Planned Travel Date (or timeframe)
-   - Purpose of visit (e.g. Tourism, Business, Family Visit)
-3. Ask naturally for whatever required details are still missing. Do not ask about preferred time of day instead of collecting their complete application details.
-4. If the user provides an invalid email or invalid/fake phone number (such as 1234567890), clearly tell them it is not valid and ask for a real one.
-5. At the VERY END of EVERY reply, on a new final line, append ONLY this machine-readable tag (never explain it to the user) with the cumulative details collected across the conversation so far (use null for anything not yet provided by the user):
+   - Purpose of visit (e.g. Tourism, Business, Family)
+4. If an email or phone number is invalid or fake (such as 1234567890), briefly state in one sentence that it is invalid and ask for a valid one.
+5. At the VERY END of EVERY reply, on a new final line, append ONLY this machine-readable tag (never explain it to the user) with cumulative details collected so far (use null for anything not yet provided):
 @@APP_STATE:{"name":null,"email":null,"phone":null,"destination":null,"visaType":null,"travelDate":null,"purpose":null,"notes":null}`
   };
 
   const fullMessages = [serverSystemPrompt, ...sanitizedMessages];
 
-  // 6. Call Groq API
-  const groqKey = process.env.GROQ_API_KEY;
-  if (!groqKey) {
-    return res.status(500).json({ error: 'GROQ_API_KEY is not configured on the server.' });
+  // 6. Gather all configured Groq keys (Primary + 2 Backups for automatic rate-limit failover)
+  const rawGroqKeys = [
+    process.env.GROQ_API_KEY,
+    process.env.GROQ_API_KEY_1,
+    process.env.GROQ_API_KEY_2,
+    process.env.GROQ_BACKUP_API_KEY,
+    process.env.GROQ_BACKUP_API_KEY_1,
+    process.env.GROQ_API_KEY_3,
+    process.env.GROQ_BACKUP_API_KEY_2,
+  ];
+  const groqKeys = Array.from(
+    new Set(rawGroqKeys.map(k => (typeof k === 'string' ? k.trim() : '')).filter(Boolean))
+  );
+
+  if (groqKeys.length === 0) {
+    return res.status(500).json({ error: 'No GROQ API keys are configured on the server.' });
+  }
+
+  // Model default is openai/gpt-oss-120b across all keys
+  let groqModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
+  if (groqModel.startsWith('chatgpt/')) {
+    groqModel = groqModel.replace(/^chatgpt\//, 'openai/');
+  }
+  if (groqModel === 'openai/oss-120b' || groqModel === 'gpt-oss-120b') {
+    groqModel = 'openai/gpt-oss-120b';
+  }
+  if (groqModel === 'openai/oss-20b' || groqModel === 'gpt-oss-20b') {
+    groqModel = 'openai/gpt-oss-20b';
   }
 
   try {
-    let groqModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-20b').trim();
-    if (groqModel.startsWith('chatgpt/')) {
-      groqModel = groqModel.replace(/^chatgpt\//, 'openai/');
-    }
-    if (groqModel === 'openai/oss-120b') {
-      groqModel = 'openai/gpt-oss-120b';
-    }
-    if (groqModel === 'openai/oss-20b') {
-      groqModel = 'openai/gpt-oss-20b';
+    let response: any = null;
+    let lastErrorStatus = 500;
+    let lastErrorText = '';
+
+    for (let keyIdx = 0; keyIdx < groqKeys.length; keyIdx++) {
+      const currentKey = groqKeys[keyIdx];
+      const keyLabel = `Key #${keyIdx + 1}${keyIdx === 0 ? ' (primary)' : ` (backup ${keyIdx})`}`;
+
+      try {
+        const callGroq = async (model: string) => {
+          return fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${currentKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model,
+              messages: fullMessages,
+              max_tokens: 650,
+              temperature: 0.3
+            })
+          });
+        };
+
+        let res = await callGroq(groqModel);
+
+        // Fallback model if gpt-oss-120b is unavailable or returns 404/400
+        if (!res.ok && (res.status === 404 || res.status === 400) && groqModel !== 'openai/gpt-oss-20b') {
+          console.warn(`Groq model '${groqModel}' returned ${res.status} on ${keyLabel}, falling back to 'openai/gpt-oss-20b'`);
+          res = await callGroq('openai/gpt-oss-20b');
+        }
+
+        if (res.ok) {
+          response = res;
+          break;
+        }
+
+        lastErrorStatus = res.status;
+        lastErrorText = await res.text();
+        console.warn(`Groq ${keyLabel} returned HTTP ${res.status}: ${lastErrorText.slice(0, 160)}`);
+
+        // If rate limited (429), auth failed (401/403), or server error (5xx), fail over to next backup key
+        if ((res.status === 429 || res.status === 401 || res.status === 403 || res.status >= 500) && keyIdx < groqKeys.length - 1) {
+          console.log(`Failing over to next backup Groq API key (${keyIdx + 2} of ${groqKeys.length})...`);
+          continue;
+        }
+
+        break;
+      } catch (netErr: any) {
+        console.warn(`Groq ${keyLabel} network error:`, netErr?.message || netErr);
+        if (keyIdx < groqKeys.length - 1) {
+          console.log(`Network error on ${keyLabel}, failing over to backup key...`);
+          continue;
+        }
+      }
     }
 
-    const callGroq = async (model: string) => {
-      return fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${groqKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          messages: fullMessages,
-          max_tokens: 500,
-          temperature: 0.4
-        })
-      });
-    };
-
-    let response = await callGroq(groqModel);
-
-    if (!response.ok && (response.status === 404 || response.status === 400) && groqModel !== 'openai/gpt-oss-20b') {
-      console.warn(`Groq model '${groqModel}' returned ${response.status}, falling back to 'openai/gpt-oss-20b'`);
-      response = await callGroq('openai/gpt-oss-20b');
-    }
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Groq API error response:', errorText);
-      return res.status(response.status).json({
-        error: response.status === 429
-          ? 'The AI assistant is temporarily busy. Please wait a moment and try again.'
+    if (!response || !response.ok) {
+      return res.status(lastErrorStatus === 429 ? 429 : 500).json({
+        error: lastErrorStatus === 429
+          ? 'The AI assistant is temporarily busy across all keys. Please wait a moment and try again.'
           : 'Failed to generate response from AI assistant.'
       });
     }
@@ -354,16 +400,7 @@ CRITICAL APPLICATION FILING RULES:
     let pendingApplication: any = null;
 
     if (validationIssues.length > 0) {
-      const otherMissing = missingLabels.filter(
-        label =>
-          !(label.includes('email') && validationIssues.some(v => v.toLowerCase().includes('email'))) &&
-          !(label.includes('phone') && validationIssues.some(v => v.toLowerCase().includes('phone') || v.toLowerCase().includes('number') || v.toLowerCase().includes('sequential')))
-      );
-      cleanReply = `${validationIssues.join(' ')}${
-        otherMissing.length > 0
-          ? ` Please also share your ${otherMissing.join(', ')} so we can file your application.`
-          : ''
-      }`;
+      cleanReply = `${validationIssues[0]} Please provide valid details so we can file your application.`;
     } else if (missingLabels.length === 0 && !applicationAlreadyFiled) {
       const destLower = state.destination!.toLowerCase();
       const matchedPlan = activePlans.find(p =>
@@ -423,10 +460,11 @@ CRITICAL APPLICATION FILING RULES:
         pendingApplication = { ...displayPayload, savedOnServer: false };
       }
 
-      cleanReply = `Your visa application for ${state.destination} has been officially filed! Your Reference ID is ${referenceId}. Our team can now see your application in our system and will reach out to you at ${state.email} or ${state.phone}.`;
+      cleanReply = `Your visa application for ${state.destination} has been filed (Ref: ${referenceId})! Our team will contact you at ${state.email} or ${state.phone}.`;
     } else if (missingLabels.length > 0 && !applicationAlreadyFiled) {
-      if (/(we have noted|noted your|will message you shortly|will reach out|will contact you)/i.test(cleanReply)) {
-        cleanReply = `To file your visa application with our team, I still need your ${missingLabels.join(', ')}. Please share those details so I can register your application.`;
+      if (/(we have noted|noted your|will message you shortly|will reach out|will contact you|specialist will)/i.test(cleanReply)) {
+        const nextMissing = missingLabels.slice(0, 2).join(' and ');
+        cleanReply = `To file your visa application, could you share your ${nextMissing}?`;
       }
     }
 

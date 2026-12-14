@@ -24,8 +24,8 @@ export default async function handler(req: any, res: any) {
     services.database = 'outage';
   }
 
-  // 2. Check AI Assistant (Groq reachability with 3s timeout)
-  const groqKey = process.env.GROQ_API_KEY;
+  // 2. Check AI Assistant (Groq reachability with 3s timeout across any configured key)
+  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_1 || process.env.GROQ_API_KEY_2 || process.env.GROQ_API_KEY_3;
   const startGroq = Date.now();
 
   if (!groqKey) {
